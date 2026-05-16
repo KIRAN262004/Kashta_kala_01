@@ -1,0 +1,129 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'name', 'phone', 'userType', 'createdAt']) &&
+             data.keys().size() <= 8 &&
+             data.id == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 15 &&
+             data.userType in ['CARPENTER', 'CUSTOMER'] &&
+             data.createdAt == request.time;
+    }
+
+    function isValidDesign(data) {
+      return data.keys().hasAll(['title', 'category', 'imageUrl', 'createdAt']) &&
+             data.title is string && data.title.size() <= 200 &&
+             data.category is string &&
+             data.imageUrl is string &&
+             data.createdAt == request.time;
+    }
+
+    function isValidFavorite(data) {
+      return data.keys().hasAll(['userId', 'designId', 'timestamp']) &&
+             data.keys().size() == 3 &&
+             data.userId == request.auth.uid &&
+             data.designId is string &&
+             data.timestamp == request.time;
+    }
+
+    function isValidMaterialEstimate(data) {
+      return data.keys().hasAll(['userId', 'furnitureType', 'squareFeet', 'estimatedCost', 'timestamp']) &&
+             data.userId == request.auth.uid &&
+             data.furnitureType is string &&
+             data.squareFeet is number &&
+             data.estimatedCost is number &&
+             data.timestamp == request.time;
+    }
+
+    function isValidPriceQuote(data) {
+      return data.keys().hasAll(['userId', 'quoteNumber', 'customerName', 'materialCost', 'laborCost', 'totalCost', 'status', 'timestamp']) &&
+             data.userId == request.auth.uid &&
+             data.quoteNumber is string &&
+             data.customerName is string &&
+             data.totalCost is number &&
+             data.status in ['DRAFT', 'SENT', 'ACCEPTED', 'REJECTED'] &&
+             data.timestamp == request.time;
+    }
+
+    function isValidPortfolioItem(data) {
+      return data.keys().hasAll(['userId', 'title', 'imageUrl', 'dateCompleted', 'timestamp']) &&
+             data.userId == request.auth.uid &&
+             data.title is string &&
+             data.imageUrl is string &&
+             data.timestamp == request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // Users
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'profilePicUrl', 'email', 'address']);
+    }
+
+    // Design Catalog (Admin would typically add these, but let's allow all signed in users to read, and maybe specific users to write if needed)
+    match /design_catalog/{designId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn(); // In a real app, this would be restricted to Admin
+    }
+
+    // Favorites
+    match /favorites/{favoriteId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidFavorite(request.resource.data) && 
+                      exists(/databases/$(database)/documents/design_catalog/$(request.resource.data.designId));
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Material Estimates
+    match /material_estimates/{estimateId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidMaterialEstimate(request.resource.data);
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Price Quotes
+    match /price_quotes/{quoteId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidPriceQuote(request.resource.data);
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid && 
+                      isValidPriceQuote(request.resource.data) &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notes', 'pdfUrl']);
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Portfolio
+    match /portfolio/{portfolioId} {
+      allow read: if isSignedIn(); // Portfolios are public to users
+      allow create: if isSignedIn() && isValidPortfolioItem(request.resource.data);
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid && 
+                      isValidPortfolioItem(request.resource.data) &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'imageUrl', 'category', 'dateCompleted']);
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+  }
+}

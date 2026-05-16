@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information for both carpenters and customers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "userType": { "type": "string", "enum": ["CARPENTER", "CUSTOMER"] },
+        "profilePicUrl": { "type": "string", "format": "uri" },
+        "email": { "type": "string", "format": "email" },
+        "address": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "phone", "userType", "createdAt"]
+    },
+    "DesignItem": {
+      "title": "Design Item",
+      "description": "A furniture design available in the catalog.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "category": { "type": "string" },
+        "imageUrl": { "type": "string", "format": "uri" },
+        "description": { "type": "string" },
+        "dimensions": {
+          "type": "object",
+          "properties": {
+            "length": { "type": "number" },
+            "width": { "type": "number" },
+            "height": { "type": "number" },
+            "unit": { "type": "string" }
+          }
+        },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "imageUrl", "createdAt"]
+    },
+    "Favorite": {
+      "title": "Favorite",
+      "description": "Associates a user with a design item they liked.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "designId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "designId", "timestamp"]
+    },
+    "MaterialEstimate": {
+      "title": "Material Estimate",
+      "description": "A saved wood material calculation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "furnitureType": { "type": "string" },
+        "length": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "unit": { "type": "string" },
+        "woodType": { "type": "string" },
+        "squareFeet": { "type": "number" },
+        "estimatedCost": { "type": "number" },
+        "notes": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "furnitureType", "squareFeet", "estimatedCost", "timestamp"]
+    },
+    "PriceQuote": {
+      "title": "Price Quote",
+      "description": "A formal quote generated for a customer.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "quoteNumber": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "customerAddress": { "type": "string" },
+        "materialCost": { "type": "number" },
+        "laborCost": { "type": "number" },
+        "transportCost": { "type": "number" },
+        "polishCost": { "type": "number" },
+        "hardwareCost": { "type": "number" },
+        "miscCost": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "notes": { "type": "string" },
+        "pdfUrl": { "type": "string", "format": "uri" },
+        "status": { "type": "string", "enum": ["DRAFT", "SENT", "ACCEPTED", "REJECTED"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "quoteNumber", "customerName", "materialCost", "laborCost", "totalCost", "status", "timestamp"]
+    },
+    "PortfolioItem": {
+      "title": "Portfolio Item",
+      "description": "A showcase of a carpenter's previous work.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "clientName": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string", "format": "uri" },
+        "category": { "type": "string" },
+        "dateCompleted": { "type": "string", "format": "date" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "imageUrl", "dateCompleted", "timestamp"]
+    }
+  },
+  "firestore": {
+    "users": {
+      "schema": "User",
+      "description": "User profiles collection."
+    },
+    "design_catalog": {
+      "schema": "DesignItem",
+      "description": "Furniture design catalog."
+    },
+    "favorites": {
+      "schema": "Favorite",
+      "description": "User favorites collection."
+    },
+    "material_estimates": {
+      "schema": "MaterialEstimate",
+      "description": "Saved material estimates."
+    },
+    "price_quotes": {
+      "schema": "PriceQuote",
+      "description": "Customer price quotes."
+    },
+    "portfolio": {
+      "schema": "PortfolioItem",
+      "description": "Carpenter portfolios collection."
+    }
+  }
+}

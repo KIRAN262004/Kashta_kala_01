@@ -1,0 +1,10 @@
+{
+  "name": "Carpentry Pro",
+  "description": "A comprehensive digital companion for carpenters and customers featuring a design catalog, material estimator, and quote generator.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
